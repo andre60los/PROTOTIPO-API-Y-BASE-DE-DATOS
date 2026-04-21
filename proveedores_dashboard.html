@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Proveedores | API Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── Variables ── */
+    :root {
+      --bg:        #0d1117;
+      --surface:   #161b22;
+      --surface2:  #21262d;
+      --border:    #30363d;
+      --accent:    #58a6ff;
+      --accent2:   #3fb950;
+      --warn:      #f0883e;
+      --danger:    #f85149;
+      --text:      #e6edf3;
+      --muted:     #8b949e;
+      --radius:    12px;
+      --shadow:    0 8px 32px rgba(0,0,0,.45);
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #161b22 0%, #0d1117 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 1.25rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(12px);
+    }
+    header .logo {
+      width: 38px; height: 38px;
+      background: linear-gradient(135deg, var(--accent), #a371f7);
+      border-radius: 9px;
+      display: grid; place-items: center;
+      font-size: 1.2rem;
+    }
+    header h1 { font-size: 1.1rem; font-weight: 700; }
+    header span { color: var(--muted); font-size: .82rem; margin-left: auto; }
+    .badge-live {
+      display: flex; align-items: center; gap: .4rem;
+      background: rgba(63,185,80,.15);
+      color: var(--accent2);
+      border: 1px solid rgba(63,185,80,.3);
+      border-radius: 20px;
+      padding: .2rem .75rem;
+      font-size: .75rem; font-weight: 600;
+    }
+    .badge-live::before {
+      content: '';
+      width: 7px; height: 7px;
+      background: var(--accent2);
+      border-radius: 50%;
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1; }
+      50%      { opacity: .3; }
+    }
+
+    /* ── Layout ── */
+    .container { max-width: 1300px; margin: 0 auto; padding: 2rem; }
+
+    /* ── Stats Row ── */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px,1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.2rem 1.4rem;
+      transition: transform .2s, border-color .2s;
+    }
+    .stat-card:hover { transform: translateY(-3px); border-color: var(--accent); }
+    .stat-card .label { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+    .stat-card .value {
+      font-size: 2rem; font-weight: 800;
+      background: linear-gradient(90deg, var(--accent), #a371f7);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.2; margin-top: .25rem;
+    }
+
+    /* ── Grid ── */
+    .grid { display: grid; grid-template-columns: 1fr 1.6fr; gap: 1.5rem; align-items: start; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .card-header {
+      padding: 1rem 1.4rem;
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+      font-size: .9rem;
+      display: flex; align-items: center; gap: .6rem;
+    }
+    .card-header .icon {
+      width: 28px; height: 28px;
+      border-radius: 7px;
+      display: grid; place-items: center;
+      font-size: .9rem;
+    }
+    .card-body { padding: 1.4rem; }
+
+    /* ── Forms ── */
+    .form-group { margin-bottom: 1rem; }
+    label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: .35rem; font-weight: 500; }
+    input, select, textarea {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: .625rem .85rem;
+      color: var(--text);
+      font-family: inherit;
+      font-size: .875rem;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(88,166,255,.15);
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+      border: none; border-radius: 8px;
+      padding: .625rem 1.25rem;
+      font-family: inherit; font-size: .875rem; font-weight: 600;
+      cursor: pointer;
+      transition: filter .15s, transform .1s;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn:hover  { filter: brightness(1.15); }
+    .btn-primary  { background: var(--accent); color: #0d1117; }
+    .btn-success  { background: var(--accent2); color: #0d1117; }
+    .btn-warning  { background: var(--warn); color: #0d1117; }
+    .btn-danger   { background: var(--danger); color: #fff; }
+    .btn-ghost    { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn-sm       { padding: .35rem .75rem; font-size: .78rem; }
+    .btn-block    { width: 100%; }
+
+    /* ── Tab Switcher ── */
+    .tabs { display: flex; gap: .5rem; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border); padding-bottom: .75rem; }
+    .tab {
+      padding: .45rem 1rem;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: none;
+      color: var(--muted);
+      font-family: inherit; font-size: .85rem; font-weight: 500;
+      cursor: pointer;
+      transition: all .18s;
+    }
+    .tab.active, .tab:hover { background: var(--surface2); color: var(--text); border-color: var(--border); }
+    .tab.active { color: var(--accent); border-color: var(--accent); }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; animation: fadeIn .25s ease; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+
+    /* ── Table ── */
+    .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+    thead { background: var(--surface2); }
+    th { padding: .75rem 1rem; text-align: left; font-weight: 600; color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
+    td { padding: .7rem 1rem; border-top: 1px solid var(--border); vertical-align: middle; }
+    tr:hover td { background: rgba(88,166,255,.04); }
+    .actions { display: flex; gap: .4rem; }
+
+    /* ── Toast ── */
+    #toastContainer {
+      position: fixed; bottom: 1.5rem; right: 1.5rem;
+      display: flex; flex-direction: column; gap: .5rem;
+      z-index: 9999;
+    }
+    .toast {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: .85rem 1.1rem;
+      min-width: 280px;
+      box-shadow: var(--shadow);
+      display: flex; align-items: center; gap: .65rem;
+      font-size: .85rem;
+      animation: slideIn .3s ease;
+    }
+    .toast.success { border-color: var(--accent2); }
+    .toast.error   { border-color: var(--danger); }
+    .toast.info    { border-color: var(--accent); }
+    @keyframes slideIn { from { transform: translateX(120%); } to { transform: none; } }
+
+    /* ── Response viewer ── */
+    .response-box {
+      background: #010409;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      font-family: 'Courier New', monospace;
+      font-size: .8rem;
+      color: #89ddff;
+      white-space: pre-wrap;
+      max-height: 300px;
+      overflow-y: auto;
+      min-height: 80px;
+    }
+
+    /* ── ID input row ── */
+    .id-row { display: flex; gap: .5rem; align-items: flex-end; }
+    .id-row input { max-width: 120px; }
+
+    /* ── Empty state ── */
+    .empty { text-align: center; padding: 2.5rem; color: var(--muted); }
+    .empty .icon { font-size: 2.5rem; margin-bottom: .5rem; }
+
+    /* ── Spinner ── */
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid rgba(255,255,255,.2);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<!-- ═══ HEADER ═════════════════════════════════ -->
+<header>
+  <div class="logo">📦</div>
+  <h1>Sistema de Proveedores</h1>
+  <div class="badge-live">API Activa</div>
+  <span>http://localhost:5000</span>
+</header>
+
+<div class="container">
+
+  <!-- ═══ STATS ═════════════════════════════════ -->
+  <div class="stats">
+    <div class="stat-card">
+      <div class="label">Total Proveedores</div>
+      <div class="value" id="statTotal">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Último Insertado</div>
+      <div class="value" id="statUltimo" style="font-size:1rem; padding-top:.5rem;">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Estado API</div>
+      <div class="value" id="statApi" style="font-size:1rem; padding-top:.5rem;">Verificando…</div>
+    </div>
+  </div>
+
+  <!-- ═══ MAIN GRID ══════════════════════════════ -->
+  <div class="grid">
+
+    <!-- ──── LEFT: OPERACIONES ─────────────────── -->
+    <div class="card">
+      <div class="card-header">
+        <div class="icon" style="background:rgba(88,166,255,.15);">⚙️</div>
+        Operaciones CRUD
+      </div>
+      <div class="card-body">
+
+        <!-- Tabs -->
+        <div class="tabs">
+          <button class="tab active" onclick="switchTab('crear')">➕ Crear</button>
+          <button class="tab" onclick="switchTab('buscar')">🔍 Buscar</button>
+          <button class="tab" onclick="switchTab('editar')">✏️ Editar</button>
+          <button class="tab" onclick="switchTab('eliminar')">🗑️ Eliminar</button>
+        </div>
+
+        <!-- ─ CREATE ─ -->
+        <div class="tab-pane active" id="pane-crear">
+          <div class="form-group">
+            <label>Nombre del Proveedor *</label>
+            <input id="c-nombre" type="text" placeholder="Ej: TechCorp S.A." />
+          </div>
+          <div class="row-2">
+            <div class="form-group">
+              <label>Contacto</label>
+              <input id="c-contacto" type="text" placeholder="Nombre de contacto" />
+            </div>
+            <div class="form-group">
+              <label>Teléfono</label>
+              <input id="c-telefono" type="text" placeholder="2222-3333" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Email</label>
+            <input id="c-email" type="email" placeholder="contacto@empresa.com" />
+          </div>
+          <div class="form-group">
+            <label>Dirección</label>
+            <input id="c-direccion" type="text" placeholder="Ciudad, País" />
+          </div>
+          <button class="btn btn-primary btn-block" onclick="crearProveedor()">➕ Insertar Proveedor</button>
+        </div>
+
+        <!-- ─ READ ─ -->
+        <div class="tab-pane" id="pane-buscar">
+          <div class="form-group">
+            <label>Buscar por ID (dejar vacío = todos)</label>
+            <div class="id-row">
+              <input id="b-id" type="number" placeholder="ID del proveedor" />
+              <button class="btn btn-ghost" onclick="buscarProveedor()">🔍 Buscar</button>
+            </div>
+          </div>
+          <button class="btn btn-ghost btn-block" onclick="listarTodos()" style="margin-top:.5rem;">📋 Listar Todos</button>
+        </div>
+
+        <!-- ─ UPDATE ─ -->
+        <div class="tab-pane" id="pane-editar">
+          <div class="form-group">
+            <label>ID del Proveedor a Editar *</label>
+            <div class="id-row">
+              <input id="e-id" type="number" placeholder="ID" />
+              <button class="btn btn-ghost" onclick="cargarProveedor()">Cargar</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Nombre</label>
+            <input id="e-nombre" type="text" placeholder="Nuevo nombre" />
+          </div>
+          <div class="row-2">
+            <div class="form-group">
+              <label>Contacto</label>
+              <input id="e-contacto" type="text" />
+            </div>
+            <div class="form-group">
+              <label>Teléfono</label>
+              <input id="e-telefono" type="text" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Email</label>
+            <input id="e-email" type="email" />
+          </div>
+          <div class="form-group">
+            <label>Dirección</label>
+            <input id="e-direccion" type="text" />
+          </div>
+          <button class="btn btn-warning btn-block" onclick="actualizarProveedor()">✏️ Actualizar Proveedor</button>
+        </div>
+
+        <!-- ─ DELETE ─ -->
+        <div class="tab-pane" id="pane-eliminar">
+          <div class="form-group">
+            <label>ID del Proveedor a Eliminar *</label>
+            <div class="id-row">
+              <input id="d-id" type="number" placeholder="ID" />
+              <button class="btn btn-ghost" onclick="previewEliminar()">Verificar</button>
+            </div>
+          </div>
+          <div id="d-preview" style="margin-bottom:1rem; display:none;">
+            <div style="background:rgba(248,81,73,.08); border:1px solid rgba(248,81,73,.3); border-radius:8px; padding:.85rem; font-size:.85rem; color:var(--danger);">
+              ⚠️ Se eliminará: <strong id="d-nombre-preview"></strong>
+            </div>
+          </div>
+          <button class="btn btn-danger btn-block" onclick="eliminarProveedor()">🗑️ Eliminar Proveedor</button>
+        </div>
+
+        <!-- ─ Response Box ─ -->
+        <div style="margin-top:1.25rem;">
+          <label style="font-size:.78rem; color:var(--muted);">Respuesta de la API</label>
+          <div class="response-box" id="responseBox">// Aquí aparecerá la respuesta JSON de la API…</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ──── RIGHT: TABLA ──────────────────────── -->
+    <div class="card">
+      <div class="card-header">
+        <div class="icon" style="background:rgba(63,185,80,.15);">📋</div>
+        Listado de Proveedores
+        <button class="btn btn-ghost btn-sm" style="margin-left:auto;" onclick="listarTodos()">🔄 Actualizar</button>
+      </div>
+      <div class="card-body" style="padding:0;">
+        <div class="table-wrap">
+          <table id="tablaProveedores">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nombre</th>
+                <th>Contacto</th>
+                <th>Teléfono</th>
+                <th>Email</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyProveedores">
+              <tr>
+                <td colspan="6">
+                  <div class="empty">
+                    <div class="icon">📦</div>
+                    <div>Cargando proveedores…</div>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /grid -->
+
+  <!-- ═══ GUÍA POSTMAN ════════════════════════════ -->
+  <div class="card" style="margin-top:1.5rem;">
+    <div class="card-header">
+      <div class="icon" style="background:rgba(240,136,62,.15);">🚀</div>
+      Guía de Pruebas con Postman (Parte II)
+    </div>
+    <div class="card-body">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:1rem;">
+
+        <!-- GET ALL -->
+        <div style="background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:1rem;">
+          <div style="display:flex; align-items:center; gap:.5rem; margin-bottom:.6rem;">
+            <span style="background:rgba(63,185,80,.2); color:var(--accent2); border-radius:5px; padding:.15rem .5rem; font-size:.75rem; font-weight:700;">GET</span>
+            <code style="font-size:.78rem; color:var(--muted);">/proveedores</code>
+          </div>
+          <p style="font-size:.82rem; color:var(--muted);">Obtiene <strong style="color:var(--text);">todos</strong> los proveedores. No requiere body.</p>
+          <div class="response-box" style="margin-top:.6rem; font-size:.72rem; min-height:auto;">{ "ok": true, "data": [ … ] }</div>
+        </div>
+
+        <!-- GET ONE -->
+        <div style="background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:1rem;">
+          <div style="display:flex; align-items:center; gap:.5rem; margin-bottom:.6rem;">
+            <span style="background:rgba(63,185,80,.2); color:var(--accent2); border-radius:5px; padding:.15rem .5rem; font-size:.75rem; font-weight:700;">GET</span>
+            <code style="font-size:.78rem; color:var(--muted);">/proveedores/:id</code>
+          </div>
+          <p style="font-size:.82rem; color:var(--muted);">Obtiene <strong style="color:var(--text);">un</strong> proveedor por ID. Ej: <code>/proveedores/1</code></p>
+          <div class="response-box" style="margin-top:.6rem; font-size:.72rem; min-height:auto;">{ "ok": true, "data": { … } }</div>
+        </div>
+
+        <!-- POST -->
+        <div style="background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:1rem;">
+          <div style="display:flex; align-items:center; gap:.5rem; margin-bottom:.6rem;">
+            <span style="background:rgba(88,166,255,.2); color:var(--accent); border-radius:5px; padding:.15rem .5rem; font-size:.75rem; font-weight:700;">POST</span>
+            <code style="font-size:.78rem; color:var(--muted);">/proveedores</code>
+          </div>
+          <p style="font-size:.82rem; color:var(--muted);">Crea un nuevo proveedor. Body → <strong style="color:var(--text);">JSON</strong>:</p>
+          <div class="response-box" style="margin-top:.6rem; font-size:.72rem; min-height:auto;">{
+  "nombre":    "Mi Empresa",
+  "contacto":  "Juan López",
+  "telefono":  "8000-1234",
+  "email":     "j@empresa.com",
+  "direccion": "San José"
+}</div>
+        </div>
+
+        <!-- PUT -->
+        <div style="background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:1rem;">
+          <div style="display:flex; align-items:center; gap:.5rem; margin-bottom:.6rem;">
+            <span style="background:rgba(240,136,62,.2); color:var(--warn); border-radius:5px; padding:.15rem .5rem; font-size:.75rem; font-weight:700;">PUT</span>
+            <code style="font-size:.78rem; color:var(--muted);">/proveedores/:id</code>
+          </div>
+          <p style="font-size:.82rem; color:var(--muted);">Actualiza campos. Solo envía los que cambian:</p>
+          <div class="response-box" style="margin-top:.6rem; font-size:.72rem; min-height:auto;">{
+  "telefono": "9999-0000",
+  "email":    "nuevo@mail.com"
+}</div>
+        </div>
+
+        <!-- DELETE -->
+        <div style="background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:1rem;">
+          <div style="display:flex; align-items:center; gap:.5rem; margin-bottom:.6rem;">
+            <span style="background:rgba(248,81,73,.2); color:var(--danger); border-radius:5px; padding:.15rem .5rem; font-size:.75rem; font-weight:700;">DELETE</span>
+            <code style="font-size:.78rem; color:var(--muted);">/proveedores/:id</code>
+          </div>
+          <p style="font-size:.82rem; color:var(--muted);">Elimina un proveedor. Ej: <code>/proveedores/3</code></p>
+          <p style="font-size:.82rem; color:var(--muted); margin-top:.4rem;">No requiere body. Respuesta:</p>
+          <div class="response-box" style="margin-top:.6rem; font-size:.72rem; min-height:auto;">{ "ok": true, "mensaje": "Proveedor 3 eliminado" }</div>
+        </div>
+
+      </div><!-- /grid -->
+
+      <!-- Pasos Postman -->
+      <div style="margin-top:1.5rem; background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:1.2rem;">
+        <h3 style="font-size:.9rem; margin-bottom:.8rem;">📝 Pasos en Postman</h3>
+        <ol style="padding-left:1.2rem; font-size:.83rem; color:var(--muted); line-height:2;">
+          <li>Abrir Postman → <strong style="color:var(--text);">New Request</strong></li>
+          <li>Seleccionar el método HTTP (GET / POST / PUT / DELETE)</li>
+          <li>Escribir la URL: <code style="color:var(--accent);">http://localhost:5000/proveedores</code></li>
+          <li>Para POST/PUT → ir a la pestaña <strong style="color:var(--text);">Body</strong> → seleccionar <strong style="color:var(--text);">raw</strong> → <strong style="color:var(--text);">JSON</strong></li>
+          <li>Pegar el JSON correspondiente y hacer clic en <strong style="color:var(--text);">Send</strong></li>
+          <li>Verificar la respuesta en el panel inferior (código 200/201/404…)</li>
+        </ol>
+      </div>
+
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<!-- ═══ TOAST CONTAINER ══════════════════════════ -->
+<div id="toastContainer"></div>
+
+<!-- ═══════════════════════════════════════════════
+      JAVASCRIPT
+═══════════════════════════════════════════════ -->
+<script>
+  const BASE = "http://localhost:5000";
+
+  /* ── Utilidades ── */
+  function showResponse(data) {
+    document.getElementById("responseBox").textContent = JSON.stringify(data, null, 2);
+  }
+
+  function toast(msg, type = "info") {
+    const icons = { success: "✅", error: "❌", info: "ℹ️" };
+    const el = document.createElement("div");
+    el.className = `toast ${type}`;
+    el.innerHTML = `<span>${icons[type]}</span><span>${msg}</span>`;
+    document.getElementById("toastContainer").appendChild(el);
+    setTimeout(() => el.remove(), 3500);
+  }
+
+  async function apiFetch(url, options = {}) {
+    try {
+      const resp = await fetch(url, options);
+      const data = await resp.json();
+      showResponse(data);
+      return { ok: resp.ok, data, status: resp.status };
+    } catch (err) {
+      const msg = "No se pudo conectar con la API. ¿Está corriendo server.py?";
+      showResponse({ error: msg, detalle: err.message });
+      toast(msg, "error");
+      return { ok: false, data: null };
+    }
+  }
+
+  /* ── Tabs ── */
+  function switchTab(name) {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+    event.target.classList.add("active");
+    document.getElementById(`pane-${name}`).classList.add("active");
+  }
+
+  /* ── Renderizar tabla ── */
+  function renderTabla(lista) {
+    const tbody = document.getElementById("tbodyProveedores");
+    if (!lista || lista.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6"><div class="empty"><div class="icon">🔍</div><div>Sin resultados</div></div></td></tr>`;
+      return;
+    }
+    tbody.innerHTML = lista.map(p => `
+      <tr>
+        <td><strong style="color:var(--accent);">#${p.id_proveedor}</strong></td>
+        <td>${p.nombre}</td>
+        <td>${p.contacto || "—"}</td>
+        <td>${p.telefono || "—"}</td>
+        <td style="font-size:.8rem;">${p.email || "—"}</td>
+        <td>
+          <div class="actions">
+            <button class="btn btn-ghost btn-sm" onclick="cargarEnEdicion(${p.id_proveedor})" title="Editar">✏️</button>
+            <button class="btn btn-danger btn-sm" onclick="eliminarRapido(${p.id_proveedor}, '${p.nombre.replace(/'/g,"\\'")}')">🗑️</button>
+          </div>
+        </td>
+      </tr>`).join("");
+
+    /* Stats */
+    document.getElementById("statTotal").textContent = lista.length;
+    document.getElementById("statUltimo").textContent = lista[lista.length - 1].nombre;
+  }
+
+  /* ── CREATE ── */
+  async function crearProveedor() {
+    const body = {
+      nombre:    document.getElementById("c-nombre").value.trim(),
+      contacto:  document.getElementById("c-contacto").value.trim(),
+      telefono:  document.getElementById("c-telefono").value.trim(),
+      email:     document.getElementById("c-email").value.trim(),
+      direccion: document.getElementById("c-direccion").value.trim(),
+    };
+    if (!body.nombre) { toast("El campo Nombre es obligatorio", "error"); return; }
+    const { ok, data } = await apiFetch(`${BASE}/proveedores`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    if (ok) {
+      toast(`Proveedor creado (ID: ${data.id_proveedor})`, "success");
+      ["c-nombre","c-contacto","c-telefono","c-email","c-direccion"].forEach(id => document.getElementById(id).value = "");
+      listarTodos();
+    } else {
+      toast(data?.error || "Error al insertar", "error");
+    }
+  }
+
+  /* ── READ ── */
+  async function listarTodos() {
+    const { ok, data } = await apiFetch(`${BASE}/proveedores`);
+    if (ok) renderTabla(data.data);
+    document.getElementById("statApi").textContent = ok ? "✅ Conectada" : "❌ Sin conexión";
+  }
+
+  async function buscarProveedor() {
+    const id = document.getElementById("b-id").value;
+    if (!id) { listarTodos(); return; }
+    const { ok, data } = await apiFetch(`${BASE}/proveedores/${id}`);
+    if (ok) renderTabla([data.data]);
+    else toast(data?.error || "No encontrado", "error");
+  }
+
+  /* ── UPDATE ── */
+  async function cargarProveedor() {
+    const id = document.getElementById("e-id").value;
+    if (!id) { toast("Ingresa un ID", "error"); return; }
+    const { ok, data } = await apiFetch(`${BASE}/proveedores/${id}`);
+    if (ok) {
+      const p = data.data;
+      document.getElementById("e-nombre").value    = p.nombre    || "";
+      document.getElementById("e-contacto").value  = p.contacto  || "";
+      document.getElementById("e-telefono").value  = p.telefono  || "";
+      document.getElementById("e-email").value     = p.email     || "";
+      document.getElementById("e-direccion").value = p.direccion || "";
+      toast("Proveedor cargado para edición", "info");
+    } else {
+      toast(data?.error || "No encontrado", "error");
+    }
+  }
+
+  function cargarEnEdicion(id) {
+    document.getElementById("e-id").value = id;
+    switchTab("editar");
+    document.querySelectorAll(".tab").forEach((t, i) => {
+      if(i === 2) t.classList.add("active"); else t.classList.remove("active");
+    });
+    cargarProveedor();
+  }
+
+  async function actualizarProveedor() {
+    const id = document.getElementById("e-id").value;
+    if (!id) { toast("Ingresa un ID", "error"); return; }
+    const body = {
+      nombre:    document.getElementById("e-nombre").value.trim(),
+      contacto:  document.getElementById("e-contacto").value.trim(),
+      telefono:  document.getElementById("e-telefono").value.trim(),
+      email:     document.getElementById("e-email").value.trim(),
+      direccion: document.getElementById("e-direccion").value.trim(),
+    };
+    const { ok, data } = await apiFetch(`${BASE}/proveedores/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    if (ok) { toast("Proveedor actualizado", "success"); listarTodos(); }
+    else toast(data?.error || "Error al actualizar", "error");
+  }
+
+  /* ── DELETE ── */
+  async function previewEliminar() {
+    const id = document.getElementById("d-id").value;
+    if (!id) { toast("Ingresa un ID", "error"); return; }
+    const { ok, data } = await apiFetch(`${BASE}/proveedores/${id}`);
+    if (ok) {
+      document.getElementById("d-nombre-preview").textContent = data.data.nombre;
+      document.getElementById("d-preview").style.display = "block";
+    } else {
+      toast(data?.error || "No encontrado", "error");
+      document.getElementById("d-preview").style.display = "none";
+    }
+  }
+
+  async function eliminarProveedor() {
+    const id = document.getElementById("d-id").value;
+    if (!id) { toast("Ingresa un ID", "error"); return; }
+    if (!confirm(`¿Eliminar proveedor #${id}?`)) return;
+    const { ok, data } = await apiFetch(`${BASE}/proveedores/${id}`, { method: "DELETE" });
+    if (ok) {
+      toast("Proveedor eliminado", "success");
+      document.getElementById("d-id").value = "";
+      document.getElementById("d-preview").style.display = "none";
+      listarTodos();
+    } else {
+      toast(data?.error || "Error al eliminar", "error");
+    }
+  }
+
+  async function eliminarRapido(id, nombre) {
+    if (!confirm(`¿Eliminar "${nombre}" (#${id})?`)) return;
+    const { ok, data } = await apiFetch(`${BASE}/proveedores/${id}`, { method: "DELETE" });
+    if (ok) { toast(`"${nombre}" eliminado`, "success"); listarTodos(); }
+    else toast(data?.error || "Error al eliminar", "error");
+  }
+
+  /* ── Init ── */
+  window.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("statApi").textContent = "Conectando…";
+    listarTodos();
+  });
+</script>
+</body>
+</html>
